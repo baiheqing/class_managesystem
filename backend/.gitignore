@@ -3,3 +3,6 @@ __pycache__/
 *.pyc
 *.db
 .env
+
+# 日志
+*.log
