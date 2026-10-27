@@ -1,0 +1,13 @@
+[Unit]
+Description=ClassMS Uvicorn
+After=network.target
+
+[Service]
+User=www-data
+WorkingDirectory=/var/www/classms/backend
+Environment="CORS_ORIGINS=https://你的域名"
+ExecStart=/var/www/classms/backend/.venv/bin/uvicorn app.main:app --host 127.0.0.1:8000 --workers 3
+Restart=always
+
+[Install]
+WantedBy=multi-user.target

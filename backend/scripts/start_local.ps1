@@ -1,4 +1,4 @@
-# 本地一键启动：FastAPI 后端 (uvicorn :8000) + Vue 前端 (vite :5173)
+﻿# 本地一键启动：FastAPI 后端 (uvicorn :8000) + Vue 前端 (vite :5173)
 # 用法：powershell -ExecutionPolicy Bypass -File backend\scripts\start_local.ps1
 
 $ErrorActionPreference = "Stop"
@@ -6,9 +6,12 @@ $root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $backend = Join-Path $root "backend"
 $frontend = Join-Path $root "frontend"
 
-# Bound 状态也算占用：僵死的 uvicorn 会持有套接字但不监听，导致新进程绑定失败
+# 端口占用判定：Listen 与 Bound 都算占用。
+# Bound 是僵死进程持有套接字却不监听的状态，漏判会让新进程绑定失败（WinError 10048）；
+# TimeWait 只是已断开连接的残留，不算占用。
 function Test-Port([int]$port) {
-  $conn = Get-NetTCPConnection -LocalPort $port -ErrorAction SilentlyContinue
+  $conn = Get-NetTCPConnection -LocalPort $port -ErrorAction SilentlyContinue |
+    Where-Object { $_.State -in @("Listen", "Bound") }
   return [bool]$conn
 }
 

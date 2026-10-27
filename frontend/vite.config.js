@@ -13,6 +13,8 @@ export default defineConfig({
   },
   server: {
     port: 5173,
+    // 固定绑定 IPv4 回环：不指定时 Node 可能解析到 ::1，导致 127.0.0.1:5173 拒连
+    host: '127.0.0.1',
     proxy: {
       // 阶段二启用：FastAPI 跑在 8000 端口
       '/api': {

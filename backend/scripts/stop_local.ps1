@@ -1,4 +1,4 @@
-# 停止本地开发服务：杀掉占用 :8000 / :5173 的进程
+﻿# 停止本地开发服务：杀掉占用 :8000 / :5173 的进程
 # 用法：powershell -ExecutionPolicy Bypass -File backend\scripts\stop_local.ps1
 
 $ErrorActionPreference = "SilentlyContinue"
