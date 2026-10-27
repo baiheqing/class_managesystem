@@ -1,0 +1,80 @@
+"""四张表的 SQLAlchemy 2.x 模型，字段与说明文档第 5 节一致。"""
+
+from datetime import date, datetime
+
+from sqlalchemy import Date, DateTime, ForeignKey, Index, Numeric, String, Text, UniqueConstraint, func
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from .database import Base
+
+
+class Student(Base):
+    __tablename__ = "students"
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    student_id: Mapped[str] = mapped_column(String(20), unique=True, index=True, comment="学号")
+    name: Mapped[str] = mapped_column(String(50), comment="姓名")
+    gender: Mapped[str] = mapped_column(String(2), comment="性别 male/female")
+    class_name: Mapped[str] = mapped_column(String(50), default="计算机2401", comment="班级")
+    phone: Mapped[str] = mapped_column(String(20), default="", comment="联系电话")
+    email: Mapped[str] = mapped_column(String(254), default="", comment="电子邮箱")
+    dormitory: Mapped[str] = mapped_column(String(20), default="", comment="宿舍号")
+    enrollment_date: Mapped[date] = mapped_column(Date, comment="入学日期")
+    status: Mapped[str] = mapped_column(String(10), default="active", comment="学籍状态")
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now(), comment="创建时间")
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime, server_default=func.now(), onupdate=func.now(), comment="更新时间"
+    )
+
+    scores: Mapped[list["Score"]] = relationship(back_populates="student", cascade="all, delete-orphan")
+    attendances: Mapped[list["Attendance"]] = relationship(back_populates="student", cascade="all, delete-orphan")
+
+
+class Score(Base):
+    __tablename__ = "scores"
+    __table_args__ = (
+        UniqueConstraint("student_id", "course_name", "semester", name="uq_score_student_course_semester"),
+        Index("ix_score_semester_course", "semester", "course_name"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    student_id: Mapped[int] = mapped_column(
+        ForeignKey("students.id", ondelete="CASCADE"), index=True, comment="学生"
+    )
+    course_name: Mapped[str] = mapped_column(String(50), comment="课程名称")
+    semester: Mapped[str] = mapped_column(String(20), index=True, comment="学期")
+    score: Mapped[float] = mapped_column(Numeric(5, 2), comment="分数")
+    exam_type: Mapped[str] = mapped_column(String(10), default="exam", comment="考试/考查")
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now(), comment="创建时间")
+
+    student: Mapped["Student"] = relationship(back_populates="scores")
+
+
+class Attendance(Base):
+    __tablename__ = "attendances"
+    __table_args__ = (UniqueConstraint("student_id", "date", name="uq_attendance_student_date"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    student_id: Mapped[int] = mapped_column(
+        ForeignKey("students.id", ondelete="CASCADE"), index=True, comment="学生"
+    )
+    date: Mapped[date] = mapped_column(Date, index=True, comment="考勤日期")
+    status: Mapped[str] = mapped_column(String(10), comment="考勤状态")
+    remark: Mapped[str] = mapped_column(String(200), default="", comment="备注")
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now(), comment="创建时间")
+
+    student: Mapped["Student"] = relationship(back_populates="attendances")
+
+
+class Activity(Base):
+    __tablename__ = "activities"
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    title: Mapped[str] = mapped_column(String(100), comment="活动标题")
+    category: Mapped[str] = mapped_column(String(20), comment="活动类型")
+    date: Mapped[date] = mapped_column(Date, index=True, comment="活动日期")
+    location: Mapped[str] = mapped_column(String(100), default="", comment="地点")
+    organizer: Mapped[str] = mapped_column(String(50), default="", comment="负责人")
+    status: Mapped[str] = mapped_column(String(10), default="planned", comment="状态")
+    description: Mapped[str] = mapped_column(Text, default="", comment="活动描述")
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now(), comment="创建时间")

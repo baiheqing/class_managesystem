@@ -1,0 +1,16 @@
+# Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+*.db
+.env
+
+# Node
+node_modules/
+dist/
+.npm-cache/
+
+# 系统与编辑器
+.DS_Store
+Thumbs.db
