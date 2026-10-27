@@ -30,7 +30,8 @@ const cards = computed(() => {
 
 const hasData = computed(() => stats.value && stats.value.cards.total > 0)
 
-const palette = ['#4f46e5', '#0ea5e9', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#64748b']
+// 冷色主导的图表色板，与全局强调色 #0e7490 对齐
+const palette = ['#0e7490', '#0ea5e9', '#0d9488', '#d97706', '#dc2626', '#7c3aed', '#64748b']
 
 // 成绩分布（柱状图）
 const scoreDistOption = computed(() => ({
@@ -70,7 +71,7 @@ const semesterAvgOption = computed(() => ({
 
 // 考勤状态占比（环形图）
 const attendanceRatioOption = computed(() => ({
-  color: ['#10b981', '#f59e0b', '#8b5cf6', '#0ea5e9', '#ef4444'],
+  color: ['#059669', '#d97706', '#7c3aed', '#0ea5e9', '#dc2626'],
   tooltip: { trigger: 'item', formatter: '{b}: {c} 人次（{d}%）' },
   legend: { bottom: 0, itemWidth: 12, itemHeight: 12, textStyle: { fontSize: 12 } },
   series: [
@@ -91,7 +92,7 @@ const attendanceRatioOption = computed(() => ({
 
 // 学生性别比例（饼图）
 const genderRatioOption = computed(() => ({
-  color: ['#4f46e5', '#ec4899'],
+  color: ['#0e7490', '#db2777'],
   tooltip: { trigger: 'item', formatter: '{b}: {c} 人（{d}%）' },
   legend: { bottom: 0, itemWidth: 12, itemHeight: 12, textStyle: { fontSize: 12 } },
   series: [
