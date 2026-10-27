@@ -40,3 +40,12 @@ class ActivityStatus(str, Enum):
     ongoing = "ongoing"
     done = "done"
     cancelled = "cancelled"
+
+
+class Role(str, Enum):
+    """用户角色，权限从高到低排列。"""
+
+    root = "root"
+    teacher = "teacher"
+    monitor = "monitor"
+    student = "student"

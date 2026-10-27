@@ -7,8 +7,9 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, joinedload
 
 from ..database import get_db
+from ..deps import RequireDeleter, RequireWriter, get_current_user
 from ..enums import AttendanceStatus
-from ..models import Attendance, Student
+from ..models import Attendance, Student, User
 from ..schemas import (
     AttendanceCreate,
     AttendanceList,
@@ -17,7 +18,7 @@ from ..schemas import (
     to_orm_data,
 )
 
-router = APIRouter(prefix="/attendances", tags=["考勤管理"])
+router = APIRouter(prefix="/attendances", tags=["考勤管理"], dependencies=[Depends(get_current_user)])
 
 
 def _attendance_conditions(student_id: int | None, status, date_from: date | None, date_to: date | None):
@@ -76,7 +77,9 @@ def list_attendances(
 
 
 @router.post("", response_model=AttendanceOut, status_code=201, summary="登记考勤")
-def create_attendance(payload: AttendanceCreate, db: Session = Depends(get_db)):
+def create_attendance(
+    payload: AttendanceCreate, db: Session = Depends(get_db), _: User = Depends(RequireWriter)
+):
     if not db.get(Student, payload.student_id):
         raise HTTPException(status_code=404, detail="学生不存在")
     attendance = Attendance(**to_orm_data(payload))
@@ -91,7 +94,9 @@ def create_attendance(payload: AttendanceCreate, db: Session = Depends(get_db)):
 
 
 @router.put("/{attendance_id}", response_model=AttendanceOut, summary="更新考勤")
-def update_attendance(attendance_id: int, payload: AttendanceUpdate, db: Session = Depends(get_db)):
+def update_attendance(
+    attendance_id: int, payload: AttendanceUpdate, db: Session = Depends(get_db), _: User = Depends(RequireWriter)
+):
     attendance = db.get(Attendance, attendance_id)
     if not attendance:
         raise HTTPException(status_code=404, detail="考勤记录不存在")
@@ -107,7 +112,7 @@ def update_attendance(attendance_id: int, payload: AttendanceUpdate, db: Session
 
 
 @router.delete("/{attendance_id}", summary="删除考勤")
-def delete_attendance(attendance_id: int, db: Session = Depends(get_db)):
+def delete_attendance(attendance_id: int, db: Session = Depends(get_db), _: User = Depends(RequireDeleter)):
     attendance = db.get(Attendance, attendance_id)
     if not attendance:
         raise HTTPException(status_code=404, detail="考勤记录不存在")

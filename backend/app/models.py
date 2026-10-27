@@ -78,3 +78,18 @@ class Activity(Base):
     status: Mapped[str] = mapped_column(String(10), default="planned", comment="状态")
     description: Mapped[str] = mapped_column(Text, default="", comment="活动描述")
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now(), comment="创建时间")
+
+
+class User(Base):
+    __tablename__ = "users"
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    username: Mapped[str] = mapped_column(String(50), unique=True, index=True, comment="登录名")
+    password_hash: Mapped[str] = mapped_column(String(255), comment="密码哈希")
+    role: Mapped[str] = mapped_column(String(10), default="student", comment="角色 root/teacher/monitor/student")
+    real_name: Mapped[str] = mapped_column(String(50), default="", comment="姓名")
+    status: Mapped[str] = mapped_column(String(10), default="active", comment="账号状态 active/disabled")
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now(), comment="创建时间")
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime, server_default=func.now(), onupdate=func.now(), comment="更新时间"
+    )

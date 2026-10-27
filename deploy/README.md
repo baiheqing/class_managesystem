@@ -39,6 +39,13 @@ sudo ln -s /etc/nginx/sites-available/classms /etc/nginx/sites-enabled/classms
 
 修改 `classms.service` 里的 `CORS_ORIGINS` 为实际域名，`nginx.conf` 里的 `server_name` 同理。
 
+`SECRET_KEY` 是 JWT 签名密钥，务必改成一串足够长的随机字符，否则任何人都能自签令牌登录；
+`ACCESS_TOKEN_EXPIRE_MINUTES` 控制令牌有效期，默认 720 分钟。生成随机密钥可用：
+
+```bash
+python -c "import secrets; print(secrets.token_urlsafe(48))"
+```
+
 ```bash
 sudo systemctl daemon-reload
 sudo systemctl enable --now classms
@@ -60,6 +67,8 @@ worker 数量参考 `2 × CPU 核心数 + 1`，课堂演示 3 个足够。
 - 静态资源返回 200，看板五张图表正常渲染
 - 四个模块的筛选组合、新增、编辑、删除均正常
 - 图表数字与 `python -m app.seed` 打印的条数一致
+- 未登录访问首页被重定向到 `/login`，用 `root` / `Root@123456` 登录后可进入用户管理页
+- 用 student 角色登录时看不到新增、编辑、删除按钮
 
 ## 5. 常用运维命令
 

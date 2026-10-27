@@ -6,7 +6,8 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, joinedload
 
 from ..database import get_db
-from ..models import Score, Student
+from ..deps import RequireDeleter, RequireWriter, get_current_user
+from ..models import Score, Student, User
 from ..schemas import (
     ScoreCreate,
     ScoreList,
@@ -16,7 +17,7 @@ from ..schemas import (
     to_orm_data,
 )
 
-router = APIRouter(prefix="/scores", tags=["成绩管理"])
+router = APIRouter(prefix="/scores", tags=["成绩管理"], dependencies=[Depends(get_current_user)])
 
 
 def _score_conditions(student_id: int | None, course_name: str, semester: str):
@@ -95,7 +96,7 @@ def list_scores(
 
 
 @router.post("", response_model=ScoreOut, status_code=201, summary="录入成绩")
-def create_score(payload: ScoreCreate, db: Session = Depends(get_db)):
+def create_score(payload: ScoreCreate, db: Session = Depends(get_db), _: User = Depends(RequireWriter)):
     if not db.get(Student, payload.student_id):
         raise HTTPException(status_code=404, detail="学生不存在")
     score = Score(**to_orm_data(payload))
@@ -110,7 +111,9 @@ def create_score(payload: ScoreCreate, db: Session = Depends(get_db)):
 
 
 @router.put("/{score_id}", response_model=ScoreOut, summary="更新成绩")
-def update_score(score_id: int, payload: ScoreUpdate, db: Session = Depends(get_db)):
+def update_score(
+    score_id: int, payload: ScoreUpdate, db: Session = Depends(get_db), _: User = Depends(RequireWriter)
+):
     score = db.get(Score, score_id)
     if not score:
         raise HTTPException(status_code=404, detail="成绩记录不存在")
@@ -126,7 +129,7 @@ def update_score(score_id: int, payload: ScoreUpdate, db: Session = Depends(get_
 
 
 @router.delete("/{score_id}", summary="删除成绩")
-def delete_score(score_id: int, db: Session = Depends(get_db)):
+def delete_score(score_id: int, db: Session = Depends(get_db), _: User = Depends(RequireDeleter)):
     score = db.get(Score, score_id)
     if not score:
         raise HTTPException(status_code=404, detail="成绩记录不存在")

@@ -1,8 +1,13 @@
 <script setup>
 import { computed } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
+import { useAuthStore } from '@/stores/auth'
+import { usePermission } from '@/composables/usePermission'
 
 const route = useRoute()
+const router = useRouter()
+const auth = useAuthStore()
+const { can, roleText } = usePermission()
 
 const navItems = [
   { name: 'dashboard', label: '数据看板', to: '/' },
@@ -12,7 +17,17 @@ const navItems = [
   { name: 'activities', label: '班级活动', to: '/activities' }
 ]
 
+// 用户管理仅对具备该权限的角色展示
+const visibleNavItems = computed(() =>
+  can('manageUsers') ? navItems.concat([{ name: 'users', label: '用户管理', to: '/users' }]) : navItems
+)
+
 const pageTitle = computed(() => (route.meta && route.meta.title) || '数据看板')
+
+function logout() {
+  auth.logout()
+  router.push({ name: 'login' })
+}
 </script>
 
 <template>
@@ -21,7 +36,7 @@ const pageTitle = computed(() => (route.meta && route.meta.title) || '数据看�
       <div class="brand">班级事务管理系统</div>
       <nav class="nav">
         <router-link
-          v-for="item in navItems"
+          v-for="item in visibleNavItems"
           :key="item.name"
           :to="item.to"
           class="nav-item"
@@ -36,7 +51,11 @@ const pageTitle = computed(() => (route.meta && route.meta.title) || '数据看�
     <div class="main">
       <header class="topbar">
         <div class="page-title">{{ pageTitle }}</div>
-        <div class="topbar-user">管理员</div>
+        <div class="topbar-user">
+          <span class="user-name">{{ auth.displayName }}</span>
+          <span class="role-tag" :class="`role-${auth.role}`">{{ roleText }}</span>
+          <button class="btn-text" type="button" @click="logout">退出</button>
+        </div>
       </header>
 
       <main class="content">

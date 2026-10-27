@@ -3,7 +3,10 @@ import { computed, onMounted, reactive, ref } from 'vue'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import { createActivity, deleteActivity, listActivities, updateActivity } from '@/api/activities'
 import { useUiStore } from '@/stores/ui'
+import { usePermission } from '@/composables/usePermission'
 import { activityCategoryLabel, activityStatusLabel } from '@/utils/labels'
+
+const { can } = usePermission()
 
 const ui = useUiStore()
 
@@ -168,7 +171,7 @@ async function confirmDelete() {
       </select>
       <button class="btn btn-default" type="button" @click="search">查询</button>
       <div class="spacer"></div>
-      <button class="btn btn-primary" type="button" @click="openCreate">新增活动</button>
+      <button v-if="can('write')" class="btn btn-primary" type="button" @click="openCreate">新增活动</button>
     </div>
 
     <div class="table-wrap">
@@ -195,8 +198,8 @@ async function confirmDelete() {
               <td>{{ row.organizer || '-' }}</td>
               <td>{{ activityStatusLabel[row.status] || row.status }}</td>
               <td class="actions">
-                <button class="btn-text" type="button" @click="openEdit(row)">编辑</button>
-                <button class="btn-text danger" type="button" @click="askDelete(row)">删除</button>
+                <button v-if="can('write')" class="btn-text" type="button" @click="openEdit(row)">编辑</button>
+                <button v-if="can('delete')" class="btn-text danger" type="button" @click="askDelete(row)">删除</button>
               </td>
             </tr>
           </tbody>

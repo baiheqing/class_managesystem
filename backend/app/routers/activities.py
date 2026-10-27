@@ -6,11 +6,12 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from ..database import get_db
+from ..deps import RequireDeleter, RequireWriter, get_current_user
 from ..enums import ActivityCategory, ActivityStatus
-from ..models import Activity
+from ..models import Activity, User
 from ..schemas import ActivityCreate, ActivityList, ActivityOut, ActivityUpdate, to_orm_data
 
-router = APIRouter(prefix="/activities", tags=["班级活动"])
+router = APIRouter(prefix="/activities", tags=["班级活动"], dependencies=[Depends(get_current_user)])
 
 
 @router.get("", response_model=ActivityList, summary="活动列表")
@@ -47,7 +48,7 @@ def list_activities(
 
 
 @router.post("", response_model=ActivityOut, status_code=201, summary="新增活动")
-def create_activity(payload: ActivityCreate, db: Session = Depends(get_db)):
+def create_activity(payload: ActivityCreate, db: Session = Depends(get_db), _: User = Depends(RequireWriter)):
     activity = Activity(**to_orm_data(payload))
     db.add(activity)
     try:
@@ -60,7 +61,9 @@ def create_activity(payload: ActivityCreate, db: Session = Depends(get_db)):
 
 
 @router.put("/{activity_id}", response_model=ActivityOut, summary="更新活动")
-def update_activity(activity_id: int, payload: ActivityUpdate, db: Session = Depends(get_db)):
+def update_activity(
+    activity_id: int, payload: ActivityUpdate, db: Session = Depends(get_db), _: User = Depends(RequireWriter)
+):
     activity = db.get(Activity, activity_id)
     if not activity:
         raise HTTPException(status_code=404, detail="活动不存在")
@@ -76,7 +79,7 @@ def update_activity(activity_id: int, payload: ActivityUpdate, db: Session = Dep
 
 
 @router.delete("/{activity_id}", summary="删除活动")
-def delete_activity(activity_id: int, db: Session = Depends(get_db)):
+def delete_activity(activity_id: int, db: Session = Depends(get_db), _: User = Depends(RequireDeleter)):
     activity = db.get(Activity, activity_id)
     if not activity:
         raise HTTPException(status_code=404, detail="活动不存在")

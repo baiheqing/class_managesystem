@@ -14,16 +14,22 @@ BASE = "http://127.0.0.1:8000/api"
 passed = 0
 failed = 0
 
+# 业务接口需要登录态，main() 里会先登录并写入
+TOKEN = None
+
 
 def call(method, path, payload=None, expect=200):
     """发起请求并按期望状态码记账，返回响应体。"""
     global passed, failed
     data = json.dumps(payload).encode() if payload is not None else None
+    headers = {"Content-Type": "application/json"}
+    if TOKEN:
+        headers["Authorization"] = f"Bearer {TOKEN}"
     req = urllib.request.Request(
         BASE + path,
         data=data,
         method=method,
-        headers={"Content-Type": "application/json"},
+        headers=headers,
     )
     try:
         with urllib.request.urlopen(req, timeout=10) as resp:
@@ -41,11 +47,24 @@ def call(method, path, payload=None, expect=200):
     return body
 
 
+def login(username, password):
+    """登录并把令牌写入模块级 TOKEN，后续业务请求自动带上。"""
+    global TOKEN
+    body = call("POST", "/auth/login", {"username": username, "password": password})
+    TOKEN = body.get("access_token", "")
+    if not TOKEN:
+        print("登录失败，终止")
+        sys.exit(1)
+
+
 def main():
     health = call("GET", "/health")
     if health.get("status") != "ok":
         print("健康检查异常，终止")
         sys.exit(1)
+
+    # 业务接口需要登录，用教师账号取令牌（教师具备全部业务增删改查权限）
+    login("teacher", "Teacher@123456")
 
     # 清理上一次运行遗留的测试学生（保证脚本可重复执行）
     leftover = call("GET", "/students?q=20249999")

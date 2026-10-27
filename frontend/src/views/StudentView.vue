@@ -2,10 +2,12 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import { createStudent, deleteStudent, getStudentDetail, listStudents, updateStudent } from '@/api/students'
+import { usePermission } from '@/composables/usePermission'
 import { useUiStore } from '@/stores/ui'
 import { attendanceStatusLabel, genderLabel, studentStatusLabel } from '@/utils/labels'
 
 const ui = useUiStore()
+const { can } = usePermission()
 
 const filters = reactive({ q: '', gender: '', status: '' })
 const page = ref(1)
@@ -181,7 +183,7 @@ async function openDetail(row) {
       </select>
       <button class="btn btn-default" type="button" @click="search">查询</button>
       <div class="spacer"></div>
-      <button class="btn btn-primary" type="button" @click="openCreate">新增学生</button>
+      <button v-if="can('write')" class="btn btn-primary" type="button" @click="openCreate">新增学生</button>
     </div>
 
     <div class="table-wrap">
@@ -213,8 +215,10 @@ async function openDetail(row) {
               <td>{{ studentStatusLabel[row.status] || row.status }}</td>
               <td class="actions">
                 <button class="btn-text" type="button" @click="openDetail(row)">详情</button>
-                <button class="btn-text" type="button" @click="openEdit(row)">编辑</button>
-                <button class="btn-text danger" type="button" @click="askDelete(row)">删除</button>
+                <button v-if="can('write')" class="btn-text" type="button" @click="openEdit(row)">编辑</button>
+                <button v-if="can('delete')" class="btn-text danger" type="button" @click="askDelete(row)">
+                  删除
+                </button>
               </td>
             </tr>
           </tbody>

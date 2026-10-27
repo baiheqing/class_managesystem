@@ -13,6 +13,7 @@ from .enums import (
     AttendanceStatus,
     ExamType,
     Gender,
+    Role,
     StudentStatus,
 )
 
@@ -263,3 +264,52 @@ class DashboardStats(BaseModel):
     attendance_ratio: List[StatusCount]
     gender_ratio: List[GenderCount]
     activity_monthly: List[MonthCount]
+
+
+# ---------- 认证与用户 ----------
+class LoginIn(BaseModel):
+    username: str = Field(..., min_length=1, max_length=50, description="登录名")
+    password: str = Field(..., min_length=1, max_length=128, description="密码")
+
+
+class RegisterIn(BaseModel):
+    username: str = Field(..., min_length=3, max_length=50, description="登录名")
+    password: str = Field(..., min_length=6, max_length=128, description="密码")
+    real_name: str = Field("", max_length=50, description="姓名")
+
+
+class UserOut(OrmModel):
+    id: int
+    username: str
+    role: str
+    real_name: str
+    status: str
+    created_at: Optional[datetime] = None
+
+
+class UserCreate(BaseModel):
+    username: str = Field(..., min_length=3, max_length=50, description="登录名")
+    password: str = Field(..., min_length=6, max_length=128, description="初始密码")
+    real_name: str = Field("", max_length=50, description="姓名")
+    role: Role = Field(Role.student, description="角色")
+
+
+class UserUpdate(BaseModel):
+    real_name: str = Field("", max_length=50, description="姓名")
+    role: Role = Field(Role.student, description="角色")
+    status: str = Field("active", pattern="^(active|disabled)$", description="账号状态")
+    # 留空表示不修改密码
+    password: str = Field("", min_length=0, max_length=128, description="新密码，留空则不修改")
+
+
+class UserList(BaseModel):
+    items: List[UserOut]
+    total: int
+    page: int
+    page_size: int
+
+
+class TokenOut(BaseModel):
+    access_token: str
+    token_type: str = "bearer"
+    user: UserOut

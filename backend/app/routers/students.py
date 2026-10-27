@@ -6,8 +6,9 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from ..database import get_db
+from ..deps import RequireDeleter, RequireWriter, get_current_user
 from ..enums import Gender, StudentStatus
-from ..models import Attendance, Score, Student
+from ..models import Attendance, Score, Student, User
 from ..schemas import (
     AttendanceBrief,
     DeleteResult,
@@ -20,7 +21,7 @@ from ..schemas import (
     to_orm_data,
 )
 
-router = APIRouter(prefix="/students", tags=["学生管理"])
+router = APIRouter(prefix="/students", tags=["学生管理"], dependencies=[Depends(get_current_user)])
 
 
 @router.get("", response_model=StudentList, summary="学生列表")
@@ -81,7 +82,7 @@ def get_student(student_id: int, db: Session = Depends(get_db)):
 
 
 @router.post("", response_model=StudentOut, status_code=201, summary="新增学生")
-def create_student(payload: StudentCreate, db: Session = Depends(get_db)):
+def create_student(payload: StudentCreate, db: Session = Depends(get_db), _: User = Depends(RequireWriter)):
     data = to_orm_data(payload)
     data["email"] = data.get("email") or ""
     student = Student(**data)
@@ -96,7 +97,9 @@ def create_student(payload: StudentCreate, db: Session = Depends(get_db)):
 
 
 @router.put("/{student_id}", response_model=StudentOut, summary="更新学生")
-def update_student(student_id: int, payload: StudentUpdate, db: Session = Depends(get_db)):
+def update_student(
+    student_id: int, payload: StudentUpdate, db: Session = Depends(get_db), _: User = Depends(RequireWriter)
+):
     student = db.get(Student, student_id)
     if not student:
         raise HTTPException(status_code=404, detail="学生不存在")
@@ -114,7 +117,7 @@ def update_student(student_id: int, payload: StudentUpdate, db: Session = Depend
 
 
 @router.delete("/{student_id}", response_model=DeleteResult, summary="删除学生")
-def delete_student(student_id: int, db: Session = Depends(get_db)):
+def delete_student(student_id: int, db: Session = Depends(get_db), _: User = Depends(RequireDeleter)):
     student = db.get(Student, student_id)
     if not student:
         raise HTTPException(status_code=404, detail="学生不存在")

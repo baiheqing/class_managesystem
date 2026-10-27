@@ -6,6 +6,8 @@ After=network.target
 User=www-data
 WorkingDirectory=/var/www/classms/backend
 Environment="CORS_ORIGINS=https://你的域名"
+Environment="SECRET_KEY=请换成一串足够长的随机字符"
+Environment="ACCESS_TOKEN_EXPIRE_MINUTES=720"
 ExecStart=/var/www/classms/backend/.venv/bin/uvicorn app.main:app --host 127.0.0.1:8000 --workers 3
 Restart=always
 

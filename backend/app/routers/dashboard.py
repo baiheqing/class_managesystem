@@ -7,6 +7,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from ..database import get_db
+from ..deps import get_current_user
 from ..models import Activity, Attendance, Score, Student
 from ..schemas import (
     DashboardCards,
@@ -18,7 +19,7 @@ from ..schemas import (
     StatusCount,
 )
 
-router = APIRouter(prefix="/dashboard", tags=["数据看板"])
+router = APIRouter(prefix="/dashboard", tags=["数据看板"], dependencies=[Depends(get_current_user)])
 
 # 成绩分段：名称、下限、上限
 SCORE_RANGES = [("60以下", 0, 60), ("60-69", 60, 70), ("70-79", 70, 80), ("80-89", 80, 90), ("90-100", 90, 101)]

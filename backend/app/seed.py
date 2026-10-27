@@ -16,13 +16,22 @@ from datetime import date, timedelta
 from sqlalchemy import func, select
 
 from .database import Base, SessionLocal, engine
-from .models import Activity, Attendance, Score, Student
+from .models import Activity, Attendance, Score, Student, User
+from .security import hash_password
 
 # 固定随机种子，保证每次灌入的数据一致，便于课堂演示与验收对账
 RNG = random.Random(20240901)
 
 STUDENT_COUNT = 30
 STUDENT_NO_START = 20240101
+
+# 四个角色的演示账号，密码统一带 @123456 后缀，便于课堂演示时登录
+DEMO_USERS = [
+    ("root", "Root@123456", "root", "系统管理员"),
+    ("teacher", "Teacher@123456", "teacher", "王老师"),
+    ("monitor", "Monitor@123456", "monitor", "张伟"),
+    ("student", "Student@123456", "student", "李思涵"),
+]
 
 CLASS_NAME = "计算机2401"
 ENROLLMENT_DATE = date(2024, 9, 1)
@@ -181,9 +190,25 @@ def _build_activities(today: date) -> list[Activity]:
     return activities
 
 
+def _build_users() -> list[User]:
+    users = []
+    for username, password, role, real_name in DEMO_USERS:
+        users.append(
+            User(
+                username=username,
+                password_hash=hash_password(password),
+                role=role,
+                real_name=real_name,
+                status="active",
+            )
+        )
+    return users
+
+
 def _report(db) -> None:
     """打印各类数据条数，便于与看板数字对账。"""
     rows = [
+        ("用户", db.scalar(select(func.count(User.id)))),
         ("学生", db.scalar(select(func.count(Student.id)))),
         ("成绩", db.scalar(select(func.count(Score.id)))),
         ("考勤", db.scalar(select(func.count(Attendance.id)))),
@@ -193,6 +218,7 @@ def _report(db) -> None:
     for label, count in rows:
         print(f"  {label:<4}{count:>6} 条")
     print("  平均分  %.1f" % (db.scalar(select(func.avg(Score.score))) or 0))
+    print("  演示账号 " + "、".join(u[0] for u in DEMO_USERS))
 
 
 def seed() -> None:
@@ -201,12 +227,14 @@ def seed() -> None:
 
     today = date.today()
     students = _build_students()
+    users = _build_users()
     scores = _build_scores(students)
     attendances = _build_attendances(students, today)
     activities = _build_activities(today)
 
     with SessionLocal() as db:
         db.add_all(students)
+        db.add_all(users)
         db.commit()
         # 学生提交后拿到主键，成绩与考勤通过关系关联，需再提交一次落库
         db.add_all(scores)

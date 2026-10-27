@@ -3,8 +3,11 @@ import { computed, onMounted, reactive, ref } from 'vue'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import { createScore, deleteScore, listScores, scoreStats, updateScore } from '@/api/scores'
 import { listStudents } from '@/api/students'
+import { usePermission } from '@/composables/usePermission'
 import { useUiStore } from '@/stores/ui'
 import { examTypeLabel } from '@/utils/labels'
+
+const { can } = usePermission()
 
 const ui = useUiStore()
 
@@ -178,7 +181,7 @@ async function confirmDelete() {
       </select>
       <button class="btn btn-default" type="button" @click="search">查询</button>
       <div class="spacer"></div>
-      <button class="btn btn-primary" type="button" @click="openCreate">录入成绩</button>
+      <button v-if="can('write')" class="btn btn-primary" type="button" @click="openCreate">录入成绩</button>
     </div>
 
     <div class="table-wrap">
@@ -211,8 +214,8 @@ async function confirmDelete() {
               <td class="num">{{ row.score }}</td>
               <td>{{ examTypeLabel[row.exam_type] || row.exam_type }}</td>
               <td class="actions">
-                <button class="btn-text" type="button" @click="openEdit(row)">编辑</button>
-                <button class="btn-text danger" type="button" @click="askDelete(row)">删除</button>
+                <button v-if="can('write')" class="btn-text" type="button" @click="openEdit(row)">编辑</button>
+                <button v-if="can('delete')" class="btn-text danger" type="button" @click="askDelete(row)">删除</button>
               </td>
             </tr>
           </tbody>
