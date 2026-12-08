@@ -13,7 +13,17 @@ dist/
 
 # 日志
 *.log
+logs/
 
 # 系统与编辑器
 .DS_Store
 Thumbs.db
+
+# 文档目录（已从索引移除，不再跟踪；本地文件保留）
+docs/
+
+# 本地生成物
+output/
+
+# 助手本地状态
+.workbuddy/
