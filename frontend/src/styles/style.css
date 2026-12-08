@@ -312,12 +312,15 @@ body {
 /* ---------- 图表区 ---------- */
 .chart-grid {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  /* minmax(0, 1fr)：栅格列的默认最小值是 auto，会被 ECharts 画布的固定像素宽度撑住，
+     导致窗口缩窄时列无法收缩、横向溢出；显式给 0 才能让画布跟着容器一起变窄 */
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 14px;
 }
 
 .chart-card {
   padding: 16px 18px;
+  min-width: 0;
 }
 
 .chart-card.wide {
@@ -345,6 +348,12 @@ body {
 
 .base-chart {
   width: 100%;
+  /* 同上：容器也要允许被压缩，画布的固定宽度才不会把父级顶开 */
+  min-width: 0;
+}
+
+.base-chart canvas {
+  display: block;
 }
 
 /* ---------- 工具栏 ---------- */

@@ -1,16 +1,11 @@
-﻿# 停止本地开发服务：杀掉占用 :8000 / :5173 的进程
-# 用法：powershell -ExecutionPolicy Bypass -File backend\scripts\stop_local.ps1
-
-$ErrorActionPreference = "SilentlyContinue"
-
-foreach ($port in 8000, 5173) {
-  $conns = Get-NetTCPConnection -LocalPort $port -State Listen
-  $pids = $conns | Select-Object -ExpandProperty OwningProcess -Unique
-  foreach ($procId in $pids) {
-    $name = (Get-Process -Id $procId).ProcessName
-    Stop-Process -Id $procId -Force
-    Write-Host "[ok] 已停止 $name (pid $procId, port $port)"
-  }
+﻿# 兼容旧入口：本地停止服务已统一到仓库根目录 scripts\stop.ps1
+# 新用法：.\stop.bat   或   powershell -ExecutionPolicy Bypass -File scripts\stop.ps1
+$ErrorActionPreference = "Stop"
+$root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
+$target = Join-Path $root "scripts\stop.ps1"
+if (-not (Test-Path $target)) {
+    Write-Host "[fail] 未找到 $target" -ForegroundColor Red
+    exit 1
 }
-
-Write-Host "本地服务已全部停止"
+& $target @args
+exit $LASTEXITCODE
