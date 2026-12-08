@@ -43,8 +43,12 @@ SEMESTERS = ["2024-2025-1", "2024-2025-2"]
 
 ATTENDANCE_DAYS = 30
 PRESENT_RATE = 0.9
-SCORE_MIN = 60.0
-SCORE_MAX = 95.0
+# 成绩按正态分布生成：均值 76、标准差 9，再夹到 [40, 99]。
+# 下限压到 40，是为了让「60 以下」这个分段在演示时也有真实样本
+SCORE_MIN = 40.0
+SCORE_MAX = 99.0
+ABILITY_MEAN = 76.0
+ABILITY_SD = 9.0
 
 # 30 名学生的姓名与性别，学号按顺序生成
 STUDENT_ROSTER = [
@@ -98,12 +102,13 @@ def _build_students() -> list[Student]:
 def _build_scores(students: list[Student]) -> list[Score]:
     scores = []
     for student in students:
-        # 每个学生一个基础能力值，让成绩分布有层次而不是纯随机噪声
-        ability = RNG.uniform(SCORE_MIN, SCORE_MAX)
+        # 每个学生一个基础能力值（正态分布，均值约 76），让成绩有层次而不是纯随机噪声；
+        # 尾部自然会落出一小撮不及格样本，让「60 以下」分段在看板上也有数据
+        ability = RNG.gauss(ABILITY_MEAN, ABILITY_SD)
         for semester in SEMESTERS:
-            semester_bias = RNG.uniform(-2.5, 2.5)
+            semester_bias = RNG.gauss(0, 1.5)
             for course in COURSES:
-                value = ability + semester_bias + RNG.uniform(-6, 6)
+                value = ability + semester_bias + RNG.gauss(0, 4)
                 scores.append(
                     Score(
                         student=student,
